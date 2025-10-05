@@ -220,6 +220,7 @@ if __name__ == "__main__":
     frames = []
 
     while True:
+        print("Iter Start")
         mode = states.get_mode()
         msg = try_get_msg(viz2main)
         last_msg = msg if msg is not None else last_msg
@@ -241,6 +242,7 @@ if __name__ == "__main__":
 
         timestamp, img = dataset[i]
         if save_frames:
+            print("Save Frames")
             frames.append(img)
 
         # get frames last camera pose
@@ -252,6 +254,8 @@ if __name__ == "__main__":
         frame = create_frame(i, img, T_WC, img_size=dataset.img_size, device=device)
 
         if mode == Mode.INIT:
+            print("Mode: Init")
+            print(f"Processing frame: {i}")
             # Initialize via mono inference, and encoded features neeed for database
             X_init, C_init = mast3r_inference_mono(model, frame)
             frame.update_pointmap(X_init, C_init)
@@ -263,12 +267,16 @@ if __name__ == "__main__":
             continue
 
         if mode == Mode.TRACKING:
+            print("Mode: Tracking")
+            print(f"Processing frame: {i}")
             add_new_kf, match_info, try_reloc = tracker.track(frame)
             if try_reloc:
                 states.set_mode(Mode.RELOC)
             states.set_frame(frame)
 
         elif mode == Mode.RELOC:
+            print("Mode: Reloc")
+            print(f"Processing frame: {i}")
             X, C = mast3r_inference_mono(model, frame)
             frame.update_pointmap(X, C)
             states.set_frame(frame)
@@ -277,6 +285,7 @@ if __name__ == "__main__":
             raise Exception("Invalid mode")
 
         if add_new_kf:
+            print("Adding new kf")
             keyframes.append(frame)
             states.queue_global_optimization(len(keyframes) - 1)
 
