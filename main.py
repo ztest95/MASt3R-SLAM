@@ -198,16 +198,6 @@ if __name__ == "__main__":
         )
         keyframes.set_intrinsics(K)
 
-    # remove the trajectory from the previous run
-    if dataset.save_results:
-        save_dir, seq_name = eval.prepare_savedir(args, dataset)
-        traj_file = save_dir / f"{seq_name}.txt"
-        recon_file = save_dir / f"{seq_name}.ply"
-        if traj_file.exists():
-            traj_file.unlink()
-        if recon_file.exists():
-            recon_file.unlink()
-
     tracker = FrameTracker(model, keyframes, device)
     last_msg = WindowMsg()
 
@@ -298,17 +288,31 @@ if __name__ == "__main__":
         i += 1
 
     if dataset.save_results:
+        print("SAVING RESULTS")
         save_dir, seq_name = eval.prepare_savedir(args, dataset)
-        eval.save_traj(save_dir, f"{seq_name}.txt", dataset.timestamps, keyframes)
-        eval.save_reconstruction(
-            save_dir,
-            f"{seq_name}.ply",
+
+        traj_file = eval.get_unique_path(save_dir / f"{seq_name}.txt")
+        recon_file = eval.get_unique_path(save_dir / f"{seq_name}.ply")
+
+        keyframes_dir = save_dir / "keyframes" / seq_name
+        if keyframes_dir.exists():
+            counter = 1
+            while True:
+                new_dir = keyframes_dir.parent / f"{keyframes_dir.name}_{counter}"
+                if not new_dir.exists():
+                    keyframes_dir = new_dir
+                    break
+                counter += 1
+        keyframes_dir.mkdir(parents=True, exist_ok=True)
+
+        eval.save_traj(save_dir, traj_file.name, dataset.timestamps, keyframes)
+        eval.save_reconstruction(save_dir,
+            recon_file.name,
             keyframes,
             last_msg.C_conf_threshold,
         )
-        eval.save_keyframes(
-            save_dir / "keyframes" / seq_name, dataset.timestamps, keyframes
-        )
+        eval.save_keyframes(keyframes_dir, dataset.timestamps, keyframes)
+
     if save_frames:
         savedir = pathlib.Path(f"logs/frames/{datetime_now}")
         savedir.mkdir(exist_ok=True, parents=True)

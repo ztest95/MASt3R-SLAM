@@ -10,6 +10,15 @@ from mast3r_slam.config import config
 from mast3r_slam.geometry import constrain_points_to_ray
 from plyfile import PlyData, PlyElement
 
+def get_unique_path(base_path):
+    if not base_path.exists():
+        return base_path
+    counter = 1
+    while True:
+        new_path = base_path.with_name(f"{base_path.stem}_{counter}{base_path.suffix}")
+        if not new_path.exists():
+            return new_path
+        counter += 1
 
 def prepare_savedir(args, dataset):
     save_dir = pathlib.Path("logs")
